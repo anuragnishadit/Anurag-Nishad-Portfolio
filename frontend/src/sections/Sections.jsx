@@ -592,6 +592,20 @@ export function Education() {
 export function Resume() {
   const [show, setShow] = useState(false);
 
+  useEffect(() => {
+    if (!show) return;
+
+    const bodyOverflow = document.body.style.overflow;
+    const htmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = bodyOverflow;
+      document.documentElement.style.overflow = htmlOverflow;
+    };
+  }, [show]);
+
   return (
     <section id="resume">
       <Title>Resume</Title>
@@ -621,8 +635,11 @@ export function Resume() {
 
       {show && (
         <div
-          className="modal"
+          className="modal resume-preview-modal"
           onClick={() => setShow(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Resume preview"
         >
           <div
             className="modal-box wide"
@@ -638,7 +655,7 @@ export function Resume() {
 
             <iframe
               title="Resume preview"
-              src={profile.resume}
+              src={profile.resume + "#page=1&zoom=page-fit"}
               className="pdf"
             />
           </div>

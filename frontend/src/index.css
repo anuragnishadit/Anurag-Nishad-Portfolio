@@ -739,8 +739,16 @@ textarea:focus {
 
 .modal-box.wide {
   max-width: 900px;
-  height: 88vh;
+  height: min(88vh, 900px);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   padding: 44px 10px 10px;
+}
+
+.modal.resume-preview-modal {
+  z-index: 10000;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .close {
