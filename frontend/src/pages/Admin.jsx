@@ -3,10 +3,25 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api.js";
 
+const TOKEN_KEY = "token";
+const TOKEN_EXPIRY_KEY = "tokenExpiresAt";
+
+function getStoredSession() {
+  const token = localStorage.getItem(TOKEN_KEY) || "";
+  const expiresAt = Number(localStorage.getItem(TOKEN_EXPIRY_KEY));
+
+  if (!token || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(TOKEN_EXPIRY_KEY);
+    return { token: "", expiresAt: null };
+  }
+
+  return { token, expiresAt };
+}
+
 export default function Admin() {
-  const [token, setToken] = useState(
-    localStorage.getItem("token") || ""
-  );
+  const [session, setSession] = useState(getStoredSession);
+  const { token, expiresAt } = session;
 
   const [login, setLogin] = useState({
     email: "",
@@ -18,6 +33,30 @@ export default function Admin() {
   const [loading, setLoading] = useState(false);
   const [loginLoading, setLoginLoading] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
+
+  // Logout
+  const logout = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(TOKEN_EXPIRY_KEY);
+    setSession({ token: "", expiresAt: null });
+    setMessages([]);
+    setLastUpdated(null);
+    setErr("");
+  }, []);
+
+  // Expire the local session at the same time as the server-issued token.
+  useEffect(() => {
+    if (!token || !expiresAt) return;
+
+    const remaining = expiresAt - Date.now();
+    if (remaining <= 0) {
+      logout();
+      return;
+    }
+
+    const timeoutId = window.setTimeout(logout, remaining);
+    return () => window.clearTimeout(timeoutId);
+  }, [token, expiresAt, logout]);
 
   // Load contact messages
   const load = useCallback(async () => {
@@ -45,15 +84,6 @@ export default function Admin() {
     }
   }, [token, load]);
 
-  // Logout
-  const logout = () => {
-    localStorage.removeItem("token");
-    setToken("");
-    setMessages([]);
-    setLastUpdated(null);
-    setErr("");
-  };
-
   // Admin login
   const doLogin = async (e) => {
     e.preventDefault();
@@ -69,9 +99,13 @@ export default function Admin() {
       if (!response.token) {
         throw new Error("Login token not received");
       }
+      if (!Number.isFinite(response.expiresAt) || response.expiresAt <= Date.now()) {
+        throw new Error("Login expiration was not received");
+      }
 
-      localStorage.setItem("token", response.token);
-      setToken(response.token);
+      localStorage.setItem(TOKEN_KEY, response.token);
+      localStorage.setItem(TOKEN_EXPIRY_KEY, String(response.expiresAt));
+      setSession({ token: response.token, expiresAt: response.expiresAt });
     } catch (error) {
       setErr(error.message || "Login failed");
     } finally {

@@ -71,7 +71,8 @@ router.post("/", async (req, res) => {
 router.get("/", auth, async (req, res) => {
   try {
     const contacts = await Contact.find().sort({
-      createdAt: -1
+      createdAt: 1,
+      _id: 1
     });
 
     return res.status(200).json(contacts);
