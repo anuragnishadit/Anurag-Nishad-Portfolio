@@ -9,6 +9,7 @@ export const profile = {
   resume: "/resume/Anurag_Nishad_Resume.pdf",    // replace this file to update the resume
   linkedin: "https://www.linkedin.com/in/anurag-nishad-b77149372",                                  // TODO: paste real LinkedIn URL
   github: "https://github.com/anuragnishadit",                                    // TODO: paste real GitHub URL
+  instagram: "https://www.instagram.com/aristo_anurag__07/",
   summary: "Passionate and motivated MERN Stack Developer with hands-on experience in building responsive and user-friendly web applications. Skilled in React.js, Node.js, Express.js, MongoDB, JavaScript, HTML, CSS, and REST APIs. Eager to contribute to innovative projects while continuously learning and growing as a Full Stack Developer.",
 };
 export const experience = [

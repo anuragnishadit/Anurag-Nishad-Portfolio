@@ -23,6 +23,7 @@ import {
 import {
   FaLinkedin,
   FaGithub,
+  FaInstagram,
   FaGraduationCap,
   FaBookOpen,
   FaSchool,
@@ -255,6 +256,17 @@ export function Hero() {
               rel="noreferrer"
             >
               <FaGithub />
+            </a>
+          )}
+
+          {profile.instagram && (
+            <a
+              aria-label="Instagram @aristo_anurag__07"
+              href={profile.instagram}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <FaInstagram />
             </a>
           )}
 

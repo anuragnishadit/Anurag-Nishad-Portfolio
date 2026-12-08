@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion, useScroll } from "framer-motion";
 import { FiSun, FiMoon, FiMenu, FiX, FiArrowUp, FiMail, FiPhone, FiMapPin, FiSend } from "react-icons/fi";
-import { FaLinkedin, FaGithub } from "react-icons/fa";
+import { FaLinkedin, FaGithub, FaInstagram } from "react-icons/fa";
 import { profile } from "../data.js";
 import { Hero, About, Skills, Experience, Projects, Education, Resume, Contact } from "../sections/Sections.jsx";
 
@@ -85,6 +85,13 @@ export default function Home() {
             <a href={profile.github} target="_blank"
               rel="noreferrer" aria-label="GitHub">
               <FaGithub />
+            </a>
+          )}
+
+          {profile.instagram && (
+            <a href={profile.instagram} target="_blank"
+              rel="noreferrer" aria-label="Instagram @aristo_anurag__07">
+              <FaInstagram />
             </a>
           )}
 
