@@ -163,8 +163,8 @@ p svg {
 }
 
 .logo img {
-  width: 78px;
-  height: 74px;
+  width: 120px;
+  height: 78px;
   object-fit: contain;
   display: block;
 }
@@ -1532,8 +1532,8 @@ textarea:focus {
   }
 
   .logo img {
-    width: 64px;
-    height: 61px;
+    width: 95px;
+    height: 62px;
   }
 
   /* Show hamburger */
@@ -1703,8 +1703,8 @@ textarea:focus {
   }
 
   .logo img {
-    width: 55px;
-    height: 52px;
+    width: 75px;
+    height: 49px;
   }
 
   .nav-actions {
