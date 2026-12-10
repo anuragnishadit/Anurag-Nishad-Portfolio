@@ -24,7 +24,7 @@ export default function Home() {
       <motion.div className="progress" style={{ scaleX: scrollYProgress }} />
       <header className="nav">
         <a href="#home" className="logo" aria-label="Anurag Nishad Home">
-          <img src="/logo.png" alt="Anurag Nishad Logo" />
+          <img src="/logo.svg" alt="Anurag Nishad Logo" />
         </a>
         <nav className={open ? "links open" : "links"}>
           {links.map((l) => <a key={l} href={"#" + l} onClick={() => setOpen(false)}>{l}</a>)}
