@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api.js";
+import { usePageMeta } from "../seo.js";
 
 const TOKEN_KEY = "token";
 const TOKEN_EXPIRY_KEY = "tokenExpiresAt";
@@ -20,6 +21,11 @@ function getStoredSession() {
 }
 
 export default function Admin() {
+  usePageMeta({
+    title: "Admin Dashboard | Anurag Nishad Portfolio",
+    robots: "noindex, nofollow"
+  });
+
   const [session, setSession] = useState(getStoredSession);
   const { token, expiresAt } = session;
 

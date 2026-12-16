@@ -186,7 +186,11 @@ function TiltPhoto() {
           <img
             className="photo"
             src={profile.photo}
-            alt="Anurag Nishad"
+            alt="Anurag Nishad - MERN Stack Developer"
+            width="360"
+            height="360"
+            decoding="async"
+            fetchPriority="high"
           />
         </motion.div>
       </div>
@@ -216,10 +220,10 @@ export function Hero() {
           {profile.name}
         </motion.h1>
 
-        <h3 className="typed">
+        <p className="typed" aria-live="polite">
           {typed}
-          <span className="caret">|</span>
-        </h3>
+          <span className="caret" aria-hidden="true">|</span>
+        </p>
 
         <p className="muted">
           MERN Stack Developer building responsive, user-friendly
@@ -242,7 +246,7 @@ export function Hero() {
               aria-label="LinkedIn"
               href={profile.linkedin}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
             >
               <FaLinkedin />
             </a>
@@ -253,7 +257,7 @@ export function Hero() {
               aria-label="GitHub"
               href={profile.github}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
             >
               <FaGithub />
             </a>
@@ -264,7 +268,7 @@ export function Hero() {
               aria-label="Instagram @aristo_anurag__07"
               href={profile.instagram}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
             >
               <FaInstagram />
             </a>
@@ -414,7 +418,7 @@ export function Projects() {
         className="btn small"
         href={href}
         target="_blank"
-        rel="noreferrer"
+        rel="noopener noreferrer"
       >
         {icon} {label}
       </a>
@@ -845,7 +849,7 @@ export function Contact() {
                   className="btn small"
                   href={it.href}
                   target={it.copy ? undefined : "_blank"}
-                  rel="noreferrer"
+                  rel={it.copy ? undefined : "noopener noreferrer"}
                 >
                   {it.action}
                 </a>

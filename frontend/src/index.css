@@ -306,6 +306,7 @@ p svg {
 
 .typed {
   font-size: 1.6rem;
+  font-weight: 700;
   margin: 8px 0;
   min-height: 2rem;
 }

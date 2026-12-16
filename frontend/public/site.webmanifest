@@ -1,0 +1,21 @@
+{
+  "name": "Anurag Nishad | MERN Stack & Web Developer Portfolio",
+  "short_name": "Anurag Nishad",
+  "description": "Portfolio of Anurag Nishad — MERN Stack Developer skilled in React.js, Node.js, Express.js, and MongoDB.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070b1a",
+  "theme_color": "#070b1a",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/images/profile.jpeg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
