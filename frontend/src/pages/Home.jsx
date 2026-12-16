@@ -10,7 +10,7 @@ const links = ["about", "skills", "experience", "projects", "education", "resume
 
 export default function Home() {
   usePageMeta({
-    title: "Anurag Nishad | MERN Stack & Web Developer Portfolio",
+    title: "Anurag Nishad Portfolio",
     robots: "index, follow, max-image-preview:large",
     canonicalPath: "/"
   });
