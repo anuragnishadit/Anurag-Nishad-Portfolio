@@ -25,6 +25,13 @@ const messageSchema = new mongoose.Schema(
       match: /^\+?[0-9\s()-]{10,15}$/
     },
 
+    subject: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 150
+    },
+
     message: {
       type: String,
       required: true,

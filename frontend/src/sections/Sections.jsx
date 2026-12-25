@@ -1,12 +1,6 @@
-
-import { useEffect, useState } from "react";
-import {
-  motion,
-  useMotionValue,
-  useSpring,
-  useTransform
-} from "framer-motion";
-
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { motion, useScroll, useSpring } from "framer-motion";
 import {
   FiDownload,
   FiEye,
@@ -17,9 +11,18 @@ import {
   FiGithub,
   FiExternalLink,
   FiCopy,
-  FiCheck
+  FiCheck,
+  FiArrowRight,
+  FiCode,
+  FiServer,
+  FiDatabase,
+  FiTool,
+  FiLayers,
+  FiSend,
+  FiTerminal,
+  FiCompass,
+  FiTarget
 } from "react-icons/fi";
-
 import {
   FaLinkedin,
   FaGithub,
@@ -32,10 +35,12 @@ import {
   FaCss3Alt,
   FaJs,
   FaReact,
-  FaNodeJs
+  FaNodeJs,
+  FaBootstrap,
+  FaGitAlt
 } from "react-icons/fa";
-
 import { SiMongodb, SiExpress } from "react-icons/si";
+import { VscVscode } from "react-icons/vsc";
 
 import {
   profile,
@@ -44,31 +49,32 @@ import {
   experience,
   defaultProjects
 } from "../data.js";
-
 import { api } from "../api.js";
+import TiltCard3D from "../components/TiltCard3D.jsx";
+import ProjectVisual from "../components/ProjectVisual.jsx";
 
+const HeroScene3D = lazy(() => import("../components/HeroScene3D.jsx"));
 
-// Reusable fade-up animation wrapper
 const Reveal = ({ children, delay = 0, className = "" }) => (
   <motion.div
     className={className}
-    initial={{ opacity: 0, y: 30 }}
+    initial={{ opacity: 0, y: 28 }}
     whileInView={{ opacity: 1, y: 0 }}
     viewport={{ once: true, margin: "-60px" }}
-    transition={{ duration: 0.6, delay }}
+    transition={{ duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] }}
   >
     {children}
   </motion.div>
 );
 
-const Title = ({ children }) => (
-  <Reveal>
-    <h2 className="title">{children}</h2>
+const SectionHeading = ({ eyebrow, title, subtitle }) => (
+  <Reveal className="section-head">
+    {eyebrow && <span className="section-eyebrow">{eyebrow}</span>}
+    <h2 className="title">{title}</h2>
+    {subtitle && <p className="section-subtitle">{subtitle}</p>}
   </Reveal>
 );
 
-
-// Typewriter effect
 function useTyping(words) {
   const [text, setText] = useState("");
   const [i, setI] = useState(0);
@@ -76,323 +82,379 @@ function useTyping(words) {
 
   useEffect(() => {
     if (!words?.length) return;
-
     const word = words[i % words.length];
 
-    const t = setTimeout(() => {
-      if (!del) {
-        setText(word.slice(0, text.length + 1));
-
-        if (text.length + 1 === word.length) {
-          setTimeout(() => setDel(true), 900);
+    let holdTimer;
+    const tick = window.setTimeout(
+      () => {
+        if (!del) {
+          const next = word.slice(0, text.length + 1);
+          setText(next);
+          if (next.length === word.length) {
+            holdTimer = window.setTimeout(() => setDel(true), 1200);
+          }
+        } else {
+          const next = word.slice(0, text.length - 1);
+          setText(next);
+          if (next.length === 0) {
+            setDel(false);
+            setI((prev) => prev + 1);
+          }
         }
-      } else {
-        setText(word.slice(0, text.length - 1));
+      },
+      del ? 38 : 82
+    );
 
-        if (text.length - 1 === 0) {
-          setDel(false);
-          setI(i + 1);
-        }
-      }
-    }, del ? 40 : 90);
-
-    return () => clearTimeout(t);
+    return () => {
+      window.clearTimeout(tick);
+      window.clearTimeout(holdTimer);
+    };
   }, [text, del, i, words]);
 
   return text;
 }
 
-
-// Animated profile photo
-function TiltPhoto() {
-  const techs = [
-    { n: "HTML5", i: <FaHtml5 />, c: "#e34f26" },
-    { n: "CSS3", i: <FaCss3Alt />, c: "#1572b6" },
-    { n: "JavaScript", i: <FaJs />, c: "#f7df1e" },
-    { n: "React.js", i: <FaReact />, c: "#61dafb" },
-    { n: "Node.js", i: <FaNodeJs />, c: "#5fa04e" },
-    { n: "Express.js", i: <SiExpress />, c: "#9aa4c7" },
-    { n: "MongoDB", i: <SiMongodb />, c: "#47a248" }
-  ];
-
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-
-  const rx = useSpring(
-    useTransform(y, [-0.5, 0.5], [14, -14]),
-    { stiffness: 150, damping: 15 }
-  );
-
-  const ry = useSpring(
-    useTransform(x, [-0.5, 0.5], [-14, 14]),
-    { stiffness: 150, damping: 15 }
-  );
-
-  const move = (e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-
-    x.set((e.clientX - r.left) / r.width - 0.5);
-    y.set((e.clientY - r.top) / r.height - 0.5);
-  };
-
-  const leave = () => {
-    x.set(0);
-    y.set(0);
-  };
-
-  return (
-    <motion.div
-      className="photo-wrap"
-      initial={{ opacity: 0, scale: 0.8 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.8 }}
-      onMouseMove={move}
-      onMouseLeave={leave}
-    >
-      <div
-        className="photo-float"
-        style={{ animation: "none", transform: "none" }}
-      >
-        <div className="photo-glow" />
-
-        <div className="orbit">
-          {techs.map((t, k) => (
-            <span
-              key={t.n}
-              className="orb"
-              style={{
-                "--a": (k * 360 / techs.length) + "deg"
-              }}
-              title={t.n}
-            >
-              <span
-                className="orb-icon"
-                style={{ color: t.c }}
-              >
-                {t.i}
-              </span>
-            </span>
-          ))}
-        </div>
-
-        <motion.div
-          className="tilt"
-          style={{
-            rotateX: rx,
-            rotateY: ry,
-            transformPerspective: 800
-          }}
-        >
-          <img
-            className="photo"
-            src={profile.photo}
-            alt="Anurag Nishad - MERN Stack Developer"
-            width="360"
-            height="360"
-            decoding="async"
-            fetchPriority="high"
-          />
-        </motion.div>
-      </div>
-    </motion.div>
-  );
-}
-
-
-// HERO SECTION
+/* =====================================================
+   HERO SECTION — INTERACTIVE 3D DEVELOPER WORKSPACE
+===================================================== */
 export function Hero() {
   const typed = useTyping(profile.titles);
+  const heroRef = useRef(null);
+
+  useEffect(() => {
+    const prefersReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        ".hero-stagger",
+        { y: 26, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.78,
+          stagger: 0.09,
+          ease: "power3.out",
+          clearProps: "transform"
+        }
+      );
+    }, heroRef);
+
+    return () => ctx.revert();
+  }, []);
 
   return (
-    <section id="home" className="hero">
+    <section id="home" className="hero" ref={heroRef}>
       <div className="hero-text">
+        <div className="hero-badge hero-stagger">
+          <span className="status-dot pulse-dot" aria-hidden="true" />
+          <span>Available for MERN Stack Opportunities</span>
+        </div>
 
-        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-          Hello, I'm
-        </motion.p>
+        <p className="hero-hello hero-stagger">Hello, I&apos;m</p>
 
-        <motion.h1
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7 }}
-          className="grad"
-        >
-          {profile.name}
-        </motion.h1>
+        <h1 className="hero-name hero-stagger">
+          <span className="grad">{profile.name}</span>
+        </h1>
 
-        <p className="typed" aria-live="polite">
-          {typed}
+        <p className="typed hero-stagger" aria-live="polite">
+          <span className="typed-prefix">&gt;_</span> {typed}
           <span className="caret" aria-hidden="true">|</span>
         </p>
 
-        <p className="muted">
-          MERN Stack Developer building responsive, user-friendly
-          web applications with React.js, Node.js, Express.js and MongoDB.
+        <p className="hero-tagline hero-stagger">
+          Building Modern &amp; Scalable Web Applications
         </p>
 
-        <div className="row">
-          <a className="btn ghost" href="#projects">
-            View My Work
+        <p className="hero-intro muted hero-stagger">
+          {profile.summary}
+        </p>
+
+        <div className="hero-cta row hero-stagger">
+          <a className="btn btn-primary" href="#projects">
+            View Projects <FiArrowRight />
           </a>
 
-          <a className="btn ghost" href="#contact">
-            Contact Us
+          <a
+            className="btn btn-glass"
+            href={profile.resume}
+            download="Anurag_Nishad_Resume.pdf"
+          >
+            <FiDownload /> Download Resume
+          </a>
+
+          <a className="btn btn-ghost-neon" href="#contact">
+            Contact Me
           </a>
         </div>
 
-        <div className="row social">
+        <div className="hero-socials row social hero-stagger">
+          <span className="social-label">Connect:</span>
           {profile.linkedin && (
             <a
               aria-label="LinkedIn"
               href={profile.linkedin}
               target="_blank"
               rel="noopener noreferrer"
+              title="LinkedIn"
             >
               <FaLinkedin />
             </a>
           )}
-
           {profile.github && (
             <a
               aria-label="GitHub"
               href={profile.github}
               target="_blank"
               rel="noopener noreferrer"
+              title="GitHub"
             >
               <FaGithub />
             </a>
           )}
-
           {profile.instagram && (
             <a
-              aria-label="Instagram @aristo_anurag__07"
+              aria-label="Instagram"
               href={profile.instagram}
               target="_blank"
               rel="noopener noreferrer"
+              title="Instagram"
             >
               <FaInstagram />
             </a>
           )}
-
-          <a aria-label="Email" href={"mailto:" + profile.email}>
+          <a aria-label="Email" href={`mailto:${profile.email}`} title="Email">
             <FiMail />
           </a>
-
           <a
             aria-label="Phone"
-            href={"tel:" + profile.phone.replace(/\s/g, "")}
+            href={`tel:${profile.phone.replace(/\s/g, "")}`}
+            title="Phone"
           >
             <FiPhone />
           </a>
         </div>
       </div>
 
-      <TiltPhoto />
-    </section>
-  );
-}
-
-
-// ABOUT SECTION
-export function About() {
-  return (
-    <section id="about">
-      <Title>About Me</Title>
-
-      <div className="grid">
-
-        <Reveal className="card summary-card">
-          <div className="summary-heading">
-            <div className="summary-icon">👨‍💻</div>
-
-            <div>
-              <h4>Professional Summary</h4>
-              <span className="summary-subtitle">
-                MERN Stack Developer
-              </span>
+      <div className="hero-visual">
+        <Suspense
+          fallback={
+            <div className="hero-3d-loading" aria-hidden="true">
+              <div className="loader-ring loader-ring-outer" />
+              <span>Initializing 3D Workspace...</span>
             </div>
-          </div>
-
-          <p className="summary-description">
-            I am an enthusiastic MERN Stack Developer with a strong interest
-            in building modern, responsive and user-friendly web applications.
-            I have knowledge of React.js, Node.js, Express.js and MongoDB.
-          </p>
-
-          <div className="summary-footer">
-            <span className="status-dot"></span>
-            Passionate about learning & building projects
-          </div>
-        </Reveal>
-
-        <Reveal delay={0.1} className="card">
-          <h4>Education</h4>
-
-          <div className="edu-list">
-            {education.map((e) => (
-              <div className="edu-row" key={e.title}>
-                <b>{e.title}</b>
-                <small>{e.place}, {e.loc}</small>
-                <small>{e.year}</small>
-              </div>
-            ))}
-          </div>
-        </Reveal>
-
-        <Reveal delay={0.2} className="card focus-card">
-          <h4>Professional Focus</h4>
-
-          <div className="focus-list">
-            <div className="focus-item">
-              <span>⚛️</span>
-              <p>Frontend Development - React.js</p>
-            </div>
-
-            <div className="focus-item">
-              <span>🟢</span>
-              <p>Backend Development - Node.js & Express.js</p>
-            </div>
-
-            <div className="focus-item">
-              <span>🍃</span>
-              <p>Database Management - MongoDB</p>
-            </div>
-
-            <div className="focus-item">
-              <span>💻</span>
-              <p>CRUD Operations & Authentication</p>
-            </div>
-          </div>
-        </Reveal>
-
+          }
+        >
+          <HeroScene3D />
+        </Suspense>
       </div>
     </section>
   );
 }
 
+/* =====================================================
+   ABOUT SECTION — 3D PROFILE CARD + JOURNEY
+===================================================== */
+export function About() {
+  const realStats = [
+    { label: "Core Stack", value: "MERN", sub: "Full-Stack Focus" },
+    { label: "Projects Built", value: `${defaultProjects.length}+`, sub: "In Portfolio" },
+    { label: "Training Roles", value: `${experience.length}`, sub: "Hands-On Experience" },
+    { label: "Diploma IT", value: "2026", sub: "Govt. Polytechnic Aurai" }
+  ];
 
-// SKILLS SECTION
-export function Skills() {
+  const floatingIcons = [
+    { icon: <FaReact />, color: "#61dafb", label: "React.js", cls: "fi-1" },
+    { icon: <FaNodeJs />, color: "#5fa04e", label: "Node.js", cls: "fi-2" },
+    { icon: <SiMongodb />, color: "#4ade80", label: "MongoDB", cls: "fi-3" },
+    { icon: <SiExpress />, color: "#c4b5fd", label: "Express.js", cls: "fi-4" }
+  ];
+
   return (
-    <section id="skills">
-      <Title>Technical Skills</Title>
+    <section id="about">
+      <SectionHeading
+        eyebrow="01 // ABOUT ME"
+        title="Developer Profile"
+        subtitle="Passionate about turning ideas into clean, responsive, full-stack web experiences."
+      />
 
-      <div className="grid">
-        {skills.map((s, i) => (
-          <Reveal
-            key={s.group}
-            delay={i * 0.08}
-            className="card"
-          >
-            <h4>{s.group}</h4>
-
-            <div className="badges">
-              {s.items.map((it) => (
-                <span key={it} className="badge">
-                  {it}
+      <div className="about-layout">
+        {/* Interactive 3D Profile Card */}
+        <Reveal>
+          <TiltCard3D className="profile-3d-card glass-card" maxTilt={10}>
+            <div className="profile-holo-wrap">
+              <div className="profile-holo-ring" aria-hidden="true" />
+              <img
+                className="profile-holo-photo"
+                src={profile.photo}
+                alt="Anurag Nishad - MERN Stack Developer"
+                width="260"
+                height="260"
+                loading="lazy"
+                decoding="async"
+              />
+              {floatingIcons.map((item) => (
+                <span
+                  key={item.label}
+                  className={`floating-tech-chip ${item.cls}`}
+                  style={{ color: item.color }}
+                  title={item.label}
+                  aria-hidden="true"
+                >
+                  {item.icon}
                 </span>
               ))}
             </div>
+
+            <div className="profile-card-meta">
+              <h3>{profile.name}</h3>
+              <span className="profile-role">MERN Stack Developer</span>
+              <p className="profile-loc">
+                <FiMapPin /> {profile.location}
+              </p>
+
+              <div className="profile-card-links">
+                <a
+                  href={profile.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mini-social"
+                >
+                  <FaLinkedin /> LinkedIn
+                </a>
+                <a
+                  href={profile.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mini-social"
+                >
+                  <FaGithub /> GitHub
+                </a>
+              </div>
+            </div>
+          </TiltCard3D>
+        </Reveal>
+
+        {/* Right Side Details */}
+        <div className="about-details">
+          <Reveal delay={0.08}>
+            <TiltCard3D className="glass-card summary-card" maxTilt={5}>
+              <div className="summary-heading">
+                <div className="summary-icon">
+                  <FiTerminal />
+                </div>
+                <div>
+                  <h4>MERN Stack Development Journey</h4>
+                  <span className="summary-subtitle">Full-Stack Web Engineering</span>
+                </div>
+              </div>
+              <p className="summary-description">{profile.summary}</p>
+              <div className="about-pillars">
+                <div className="pillar-item">
+                  <span className="pillar-icon"><FiCompass /></span>
+                  <div>
+                    <b>Technical Interests</b>
+                    <p>React.js interfaces, Node.js &amp; Express.js REST APIs, and MongoDB CRUD architectures.</p>
+                  </div>
+                </div>
+                <div className="pillar-item">
+                  <span className="pillar-icon"><FiLayers /></span>
+                  <div>
+                    <b>Development Approach</b>
+                    <p>Clean component structure, responsive layouts, version control with Git &amp; GitHub, and practical problem solving.</p>
+                  </div>
+                </div>
+                <div className="pillar-item">
+                  <span className="pillar-icon"><FiTarget /></span>
+                  <div>
+                    <b>Career Objective</b>
+                    <p>Contribute to real-world software teams while continuously sharpening Full Stack engineering skills.</p>
+                  </div>
+                </div>
+              </div>
+            </TiltCard3D>
+          </Reveal>
+
+          <div className="stats-grid">
+            {realStats.map((stat, idx) => (
+              <Reveal key={stat.label} delay={0.12 + idx * 0.06}>
+                <TiltCard3D className="stat-card glass-card" maxTilt={9}>
+                  <span className="stat-value grad-sm">{stat.value}</span>
+                  <b className="stat-label">{stat.label}</b>
+                  <small className="stat-sub">{stat.sub}</small>
+                </TiltCard3D>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* =====================================================
+   TECHNICAL SKILLS — 3D INTERACTIVE CARDS
+===================================================== */
+const groupIcons = {
+  Frontend: <FiCode />,
+  Backend: <FiServer />,
+  Database: <FiDatabase />,
+  Tools: <FiTool />
+};
+
+const skillMeta = {
+  HTML5: { icon: <FaHtml5 />, color: "#e34f26" },
+  CSS3: { icon: <FaCss3Alt />, color: "#38bdf8" },
+  JavaScript: { icon: <FaJs />, color: "#facc15" },
+  "React.js": { icon: <FaReact />, color: "#61dafb" },
+  Bootstrap: { icon: <FaBootstrap />, color: "#a855f7" },
+  "Responsive Web Design": { icon: <FiLayers />, color: "#22d3ee" },
+  "Node.js": { icon: <FaNodeJs />, color: "#4ade80" },
+  "Express.js": { icon: <SiExpress />, color: "#c4b5fd" },
+  "REST API": { icon: <FiServer />, color: "#38bdf8" },
+  MongoDB: { icon: <SiMongodb />, color: "#22c55e" },
+  Git: { icon: <FaGitAlt />, color: "#fb923c" },
+  GitHub: { icon: <FaGithub />, color: "#e2e8f0" },
+  "VS Code": { icon: <VscVscode />, color: "#38bdf8" }
+};
+
+export function Skills() {
+  return (
+    <section id="skills">
+      <SectionHeading
+        eyebrow="02 // TECH ARSENAL"
+        title="Technical Skills"
+        subtitle="Core technologies and tools I use to design, build, and ship modern web applications."
+      />
+
+      <div className="skills-grid">
+        {skills.map((group, idx) => (
+          <Reveal key={group.group} delay={idx * 0.08}>
+            <TiltCard3D className="skill-3d-card glass-card" maxTilt={9}>
+              <div className="skill-card-head">
+                <span className="skill-group-icon">{groupIcons[group.group] || <FiCode />}</span>
+                <div>
+                  <h3>{group.group}</h3>
+                  <small>{group.items.length} Technologies</small>
+                </div>
+              </div>
+
+              <div className="skill-items">
+                {group.items.map((item) => {
+                  const meta = skillMeta[item] || { icon: <FiCode />, color: "#22d3ee" };
+                  return (
+                    <div key={item} className="skill-chip">
+                      <span className="skill-chip-icon" style={{ color: meta.color }}>
+                        {meta.icon}
+                      </span>
+                      <span className="skill-chip-name">{item}</span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="skill-glow-line" aria-hidden="true" />
+            </TiltCard3D>
           </Reveal>
         ))}
       </div>
@@ -400,22 +462,90 @@ export function Skills() {
   );
 }
 
+/* =====================================================
+   EXPERIENCE — 3D ANIMATED VERTICAL TIMELINE
+===================================================== */
+export function Experience() {
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start 80%", "end 45%"]
+  });
+  const lineScale = useSpring(scrollYProgress, { stiffness: 120, damping: 24 });
 
-// PROJECTS SECTION
+  return (
+    <section id="experience" ref={ref}>
+      <SectionHeading
+        eyebrow="03 // EXPERIENCE & TRAINING"
+        title="Work Experience"
+        subtitle="Practical internship and industrial training experience in full-stack and web development."
+      />
+
+      <div className="v-timeline">
+        <div className="v-timeline-track" aria-hidden="true">
+          <motion.div className="v-timeline-fill" style={{ scaleY: lineScale }} />
+        </div>
+
+        {experience.map((x, i) => (
+          <motion.div
+            key={x.role}
+            className="v-timeline-item"
+            initial={{ opacity: 0, x: -24 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.6, delay: i * 0.12 }}
+          >
+            <span className="v-timeline-node" aria-hidden="true">
+              <FaBriefcase />
+            </span>
+
+            <TiltCard3D className="glass-card timeline-card" maxTilt={6}>
+              <div className="timeline-meta">
+                <span className="pill glow-pill">{x.period}</span>
+              </div>
+              <h3>{x.role}</h3>
+              <p className="timeline-company">{x.company}</p>
+              <ul className="list">
+                {x.points.map((pt) => (
+                  <li key={pt}>{pt}</li>
+                ))}
+              </ul>
+            </TiltCard3D>
+          </motion.div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* =====================================================
+   PROJECTS — PREMIUM 3D SHOWCASE
+===================================================== */
 export function Projects() {
   const [list, setList] = useState(defaultProjects);
   const [detail, setDetail] = useState(null);
 
   useEffect(() => {
     api("/projects")
-      .then((d) => d.length && setList(d))
-      .catch(() => { });
+      .then((d) => {
+        if (Array.isArray(d) && d.length) setList(d);
+      })
+      .catch(() => {});
   }, []);
 
-  const Btn = ({ href, icon, label }) =>
+  useEffect(() => {
+    if (!detail) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") setDetail(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [detail]);
+
+  const ActionBtn = ({ href, icon, label }) =>
     href ? (
       <a
-        className="btn small"
+        className="btn small btn-primary"
         href={href}
         target="_blank"
         rel="noopener noreferrer"
@@ -423,54 +553,60 @@ export function Projects() {
         {icon} {label}
       </a>
     ) : (
-      <span className="btn small disabled">
-        {label}: coming soon
+      <span className="btn small disabled" title="Link will be added soon">
+        {icon} {label}: coming soon
       </span>
     );
 
   return (
     <section id="projects">
-      <Title>Projects</Title>
+      <SectionHeading
+        eyebrow="04 // SELECTED WORK"
+        title="Featured Projects"
+        subtitle="Real-world full-stack and frontend projects from my portfolio repository and database."
+      />
 
-      <div className="grid">
+      <div className="projects-grid">
         {list.map((p, i) => (
-          <Reveal
-            key={p._id || p.title}
-            delay={i * 0.1}
-            className="card project"
-          >
-            <h4>{p.title}</h4>
+          <Reveal key={p._id || p.title} delay={i * 0.08}>
+            <TiltCard3D className="project-3d-card glass-card" maxTilt={7}>
+              <div className="project-visual-wrap">
+                <ProjectVisual project={p} />
+              </div>
 
-            <p className="muted">{p.description}</p>
+              <div className="project-body">
+                <h3>{p.title}</h3>
+                <p className="muted project-desc">{p.description}</p>
 
-            <div className="badges">
-              {p.tech?.map((t) => (
-                <span key={t} className="badge">
-                  {t}
-                </span>
-              ))}
-            </div>
+                <div className="badges">
+                  {p.tech?.map((t) => (
+                    <span key={t} className="badge">
+                      {t}
+                    </span>
+                  ))}
+                </div>
 
-            <div className="row">
-              <Btn
-                href={p.liveUrl}
-                icon={<FiExternalLink />}
-                label="Live Demo"
-              />
-
-              <Btn
-                href={p.githubUrl}
-                icon={<FiGithub />}
-                label="GitHub"
-              />
-
-              <button
-                className="btn small ghost"
-                onClick={() => setDetail(p)}
-              >
-                View Details
-              </button>
-            </div>
+                <div className="project-actions row">
+                  <ActionBtn
+                    href={p.liveUrl}
+                    icon={<FiExternalLink />}
+                    label="Live Demo"
+                  />
+                  <ActionBtn
+                    href={p.githubUrl}
+                    icon={<FiGithub />}
+                    label="GitHub"
+                  />
+                  <button
+                    type="button"
+                    className="btn small btn-ghost-neon"
+                    onClick={() => setDetail(p)}
+                  >
+                    Details
+                  </button>
+                </div>
+              </div>
+            </TiltCard3D>
           </Reveal>
         ))}
       </div>
@@ -479,12 +615,18 @@ export function Projects() {
         <div
           className="modal"
           onClick={() => setDetail(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={detail.title}
         >
-          <div
-            className="modal-box"
+          <motion.div
+            className="modal-box detail-modal glass-card"
+            initial={{ opacity: 0, scale: 0.92, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
             onClick={(e) => e.stopPropagation()}
           >
             <button
+              type="button"
               className="icon-btn close"
               aria-label="Close"
               onClick={() => setDetail(null)}
@@ -492,10 +634,9 @@ export function Projects() {
               <FiX />
             </button>
 
+            <ProjectVisual project={detail} />
             <h3>{detail.title}</h3>
-
             <p className="muted">{detail.description}</p>
-
             <div className="badges">
               {detail.tech?.map((t) => (
                 <span key={t} className="badge">
@@ -503,87 +644,79 @@ export function Projects() {
                 </span>
               ))}
             </div>
-          </div>
+            <div className="row" style={{ marginTop: 20 }}>
+              <ActionBtn
+                href={detail.liveUrl}
+                icon={<FiExternalLink />}
+                label="Live Demo"
+              />
+              <ActionBtn
+                href={detail.githubUrl}
+                icon={<FiGithub />}
+                label="GitHub"
+              />
+            </div>
+          </motion.div>
         </div>
       )}
     </section>
   );
 }
 
-
-// EXPERIENCE SECTION
+/* =====================================================
+   EDUCATION — 3D TIMELINE
+===================================================== */
 const eduIcons = {
   grad: <FaGraduationCap />,
   book: <FaBookOpen />,
   school: <FaSchool />
 };
 
-export function Experience() {
-  return (
-    <section id="experience">
-      <Title>Work Experience</Title>
-
-      <div className="grid two">
-        {experience.map((x, i) => (
-          <Reveal
-            key={x.role}
-            delay={i * 0.1}
-            className="card"
-          >
-            <div className="exp-head">
-              <span className="exp-icon">
-                <FaBriefcase />
-              </span>
-
-              <div>
-                <h4>{x.role}</h4>
-                <p className="muted">{x.company}</p>
-              </div>
-            </div>
-
-            <span className="pill">{x.period}</span>
-
-            <ul className="list">
-              {x.points.map((pt) => (
-                <li key={pt}>{pt}</li>
-              ))}
-            </ul>
-          </Reveal>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-
-// EDUCATION SECTION
 export function Education() {
-  return (
-    <section id="education">
-      <Title>Education</Title>
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start 80%", "end 45%"]
+  });
+  const lineScale = useSpring(scrollYProgress, { stiffness: 120, damping: 24 });
 
-      <div className="edu">
+  return (
+    <section id="education" ref={ref}>
+      <SectionHeading
+        eyebrow="05 // ACADEMIC BACKGROUND"
+        title="Education"
+        subtitle="My academic foundation in Information Technology and science."
+      />
+
+      <div className="v-timeline">
+        <div className="v-timeline-track" aria-hidden="true">
+          <motion.div className="v-timeline-fill" style={{ scaleY: lineScale }} />
+        </div>
+
         {education.map((e, i) => (
           <motion.div
             key={e.title}
-            className="edu-item"
-            initial={{ opacity: 0, y: 40 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            className="v-timeline-item"
+            initial={{ opacity: 0, x: -24 }}
+            whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true, margin: "-60px" }}
             transition={{ duration: 0.6, delay: i * 0.1 }}
           >
-            <span className="edu-icon">
-              {eduIcons[e.icon]}
+            <span className="v-timeline-node" aria-hidden="true">
+              {eduIcons[e.icon] || <FaGraduationCap />}
             </span>
 
-            <div className="card">
-              <span className="pill">{e.year}</span>
-              <span className="pill alt">{e.level}</span>
-
-              <h4>{e.title}</h4>
-              <p>{e.place}</p>
-              <p className="muted">{e.loc}</p>
-            </div>
+            <TiltCard3D className="glass-card timeline-card" maxTilt={6}>
+              <div className="timeline-meta">
+                <span className="pill glow-pill">{e.year}</span>
+                <span className="pill alt">{e.level}</span>
+              </div>
+              <h3>{e.title}</h3>
+              <p className="timeline-company">{e.place}</p>
+              <p className="muted" style={{ margin: 0 }}>
+                <FiMapPin /> {e.loc}
+              </p>
+            </TiltCard3D>
           </motion.div>
         ))}
       </div>
@@ -591,50 +724,64 @@ export function Education() {
   );
 }
 
-
-// RESUME SECTION
+/* =====================================================
+   RESUME SECTION — DOWNLOAD + PREVIEW MODAL
+===================================================== */
 export function Resume() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
     if (!show) return;
-
     const bodyOverflow = document.body.style.overflow;
     const htmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = "hidden";
     document.documentElement.style.overflow = "hidden";
 
+    const onKey = (e) => {
+      if (e.key === "Escape") setShow(false);
+    };
+    window.addEventListener("keydown", onKey);
+
     return () => {
       document.body.style.overflow = bodyOverflow;
       document.documentElement.style.overflow = htmlOverflow;
+      window.removeEventListener("keydown", onKey);
     };
   }, [show]);
 
   return (
     <section id="resume">
-      <Title>Resume</Title>
+      <SectionHeading
+        eyebrow="06 // CURRICULUM VITAE"
+        title="Resume"
+        subtitle="Download my latest resume or preview it right inside the browser."
+      />
 
-      <Reveal className="card center-card">
-        <p className="muted">
-          Download my resume or preview it right here.
-        </p>
-
-        <div className="row">
-          <a
-            className="btn"
-            href={profile.resume}
-            download="Anurag_Nishad_Resume.pdf"
-          >
-            <FiDownload /> Download CV
-          </a>
-
-          <button
-            className="btn ghost"
-            onClick={() => setShow(true)}
-          >
-            <FiEye /> Preview
-          </button>
-        </div>
+      <Reveal>
+        <TiltCard3D className="glass-card resume-cta-card" maxTilt={4}>
+          <div className="resume-cta-text">
+            <h3>Anurag_Nishad_Resume.pdf</h3>
+            <p className="muted">
+              MERN Stack Developer • Diploma in Information Technology • Updated CV
+            </p>
+          </div>
+          <div className="row" style={{ marginTop: 0 }}>
+            <a
+              className="btn btn-primary"
+              href={profile.resume}
+              download="Anurag_Nishad_Resume.pdf"
+            >
+              <FiDownload /> Download Resume
+            </a>
+            <button
+              type="button"
+              className="btn btn-ghost-neon"
+              onClick={() => setShow(true)}
+            >
+              <FiEye /> Preview Resume
+            </button>
+          </div>
+        </TiltCard3D>
       </Reveal>
 
       {show && (
@@ -650,16 +797,16 @@ export function Resume() {
             onClick={(e) => e.stopPropagation()}
           >
             <button
+              type="button"
               className="icon-btn close"
               aria-label="Close"
               onClick={() => setShow(false)}
             >
               <FiX />
             </button>
-
             <iframe
               title="Resume preview"
-              src={profile.resume + "#page=1&zoom=page-fit"}
+              src={`${profile.resume}#page=1&zoom=page-fit`}
               className="pdf"
             />
           </div>
@@ -669,8 +816,9 @@ export function Resume() {
   );
 }
 
-
-// COPY BUTTON
+/* =====================================================
+   COPY BUTTON
+===================================================== */
 function CopyBtn({ text }) {
   const [ok, setOk] = useState(false);
 
@@ -678,9 +826,9 @@ function CopyBtn({ text }) {
     try {
       await navigator.clipboard.writeText(text);
       setOk(true);
-      setTimeout(() => setOk(false), 1500);
+      window.setTimeout(() => setOk(false), 1500);
     } catch {
-      // Copy failed
+      // Ignore clipboard failures in restricted browsers
     }
   };
 
@@ -688,7 +836,7 @@ function CopyBtn({ text }) {
     <button
       type="button"
       className="icon-btn sm"
-      aria-label={"Copy " + text}
+      aria-label={`Copy ${text}`}
       onClick={copy}
     >
       {ok ? <FiCheck /> : <FiCopy />}
@@ -696,46 +844,37 @@ function CopyBtn({ text }) {
   );
 }
 
-
-// CONTACT SECTION - UPDATED
+/* =====================================================
+   CONTACT SECTION — PRESERVES MONGODB BACKEND API
+===================================================== */
 export function Contact() {
-
-  // Subject removed and Phone added
   const empty = {
     name: "",
     email: "",
     phone: "",
+    subject: "",
     message: ""
   };
 
   const [f, setF] = useState(empty);
+  const [state, setState] = useState({ status: "idle", msg: "" });
 
-  const [state, setState] = useState({
-    status: "idle",
-    msg: ""
-  });
-
-  // FORM SUBMIT
   const submit = async (e) => {
     e.preventDefault();
 
-    // Validation
     if (
       !f.name.trim() ||
-      !/^\S+@\S+\.\S+$/.test(f.email) ||
+      !/^\S+@\S+\.\S+$/.test(f.email.trim()) ||
       !/^\+?[0-9\s()-]{10,15}$/.test(f.phone.trim()) ||
       f.message.trim().length < 10
     ) {
       return setState({
         status: "error",
-        msg: "Please enter your name, valid email, valid phone number and a message of at least 10 characters."
+        msg: "Please enter your name, valid email, valid phone number, and a message of at least 10 characters."
       });
     }
 
-    setState({
-      status: "loading",
-      msg: ""
-    });
+    setState({ status: "loading", msg: "" });
 
     try {
       await api("/contact", {
@@ -744,17 +883,16 @@ export function Contact() {
           name: f.name.trim(),
           email: f.email.trim(),
           phone: f.phone.trim(),
+          subject: f.subject.trim(),
           message: f.message.trim()
         }
       });
 
       setF(empty);
-
       setState({
         status: "ok",
-        msg: "Message sent successfully. Thank you!"
+        msg: "Message sent successfully! Thank you for reaching out."
       });
-
     } catch (err) {
       setState({
         status: "error",
@@ -763,32 +901,25 @@ export function Contact() {
     }
   };
 
-
-  // INPUT HANDLER
   const set = (k) => (e) => {
-    setF((prev) => ({
-      ...prev,
-      [k]: e.target.value
-    }));
+    setF((prev) => ({ ...prev, [k]: e.target.value }));
   };
 
-
-  // CONTACT INFORMATION
   const info = [
     {
       label: "Phone",
       icon: <FiPhone />,
       value: profile.phone,
-      href: "tel:" + profile.phone.replace(/\s/g, ""),
-      action: "Call now",
+      href: `tel:${profile.phone.replace(/\s/g, "")}`,
+      action: "Call",
       copy: true
     },
     {
       label: "Email",
       icon: <FiMail />,
       value: profile.email,
-      href: "mailto:" + profile.email,
-      action: "Send email",
+      href: `mailto:${profile.email}`,
+      action: "Email",
       copy: true
     },
     {
@@ -796,146 +927,161 @@ export function Contact() {
       icon: <FiMapPin />,
       value: profile.location,
       href: "https://www.google.com/maps?q=Sultanpur,+Uttar+Pradesh",
-      action: "Open map",
+      action: "Map",
       copy: false
     }
   ];
 
-
   return (
     <section id="contact">
+      <SectionHeading
+        eyebrow="07 // GET IN TOUCH"
+        title="Contact Me"
+        subtitle="Have a project idea, internship, or developer role? Send a message directly to my inbox."
+      />
 
-      <Title>Contact</Title>
-
-      <div className="grid two">
-
-        {/* LEFT SIDE */}
+      <div className="contact-grid">
         <div className="contact-side">
-
           <Reveal className="contact-intro">
-            <h3>Let's build something together</h3>
-
+            <h3>Let&apos;s build something together</h3>
             <p className="muted">
-              Have a project, an opportunity or a question?
-              Send a message, or reach me directly using the
-              details below.
+              Messages submitted through this form are saved securely via my Express &amp; MongoDB backend API.
             </p>
           </Reveal>
 
-
-          {/* CONTACT DETAILS */}
           {info.map((it, k) => (
-            <Reveal
-              key={it.label}
-              delay={k * 0.1}
-              className="info-card"
-            >
-              <span className="info-icon">
-                {it.icon}
-              </span>
-
-              <div className="info-text">
-                <small>{it.label}</small>
-                <b>{it.value}</b>
-              </div>
-
-              <div className="info-actions">
-
-                {it.copy && (
-                  <CopyBtn text={it.value} />
-                )}
-
-                <a
-                  className="btn small"
-                  href={it.href}
-                  target={it.copy ? undefined : "_blank"}
-                  rel={it.copy ? undefined : "noopener noreferrer"}
-                >
-                  {it.action}
-                </a>
-
-              </div>
+            <Reveal key={it.label} delay={k * 0.08}>
+              <TiltCard3D className="info-card glass-card" maxTilt={6}>
+                <span className="info-icon">{it.icon}</span>
+                <div className="info-text">
+                  <small>{it.label}</small>
+                  <b>{it.value}</b>
+                </div>
+                <div className="info-actions">
+                  {it.copy && <CopyBtn text={it.value} />}
+                  <a
+                    className="btn small btn-ghost-neon"
+                    href={it.href}
+                    target={it.copy ? undefined : "_blank"}
+                    rel={it.copy ? undefined : "noopener noreferrer"}
+                  >
+                    {it.action}
+                  </a>
+                </div>
+              </TiltCard3D>
             </Reveal>
           ))}
 
+          <Reveal delay={0.26} className="contact-socials">
+            <a
+              href={profile.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="contact-social-pill"
+            >
+              <FaLinkedin /> LinkedIn Profile ↗
+            </a>
+            <a
+              href={profile.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="contact-social-pill"
+            >
+              <FaGithub /> GitHub Profile ↗
+            </a>
+          </Reveal>
         </div>
 
+        <Reveal delay={0.1}>
+          <TiltCard3D className="glass-card contact-form-card" maxTilt={3}>
+            <form onSubmit={submit} noValidate>
+              <div className="form-row">
+                <div className="field">
+                  <label htmlFor="c-name">Full Name</label>
+                  <input
+                    id="c-name"
+                    type="text"
+                    placeholder="Your full name"
+                    value={f.name}
+                    onChange={set("name")}
+                    required
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="c-email">Email Address</label>
+                  <input
+                    id="c-email"
+                    type="email"
+                    placeholder="you@example.com"
+                    value={f.email}
+                    onChange={set("email")}
+                    required
+                  />
+                </div>
+              </div>
 
-        {/* RIGHT SIDE - CONTACT FORM */}
-        <Reveal className="card">
+              <div className="form-row">
+                <div className="field">
+                  <label htmlFor="c-phone">Phone Number</label>
+                  <input
+                    id="c-phone"
+                    type="tel"
+                    placeholder="+91 98765 43210"
+                    value={f.phone}
+                    onChange={set("phone")}
+                    required
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="c-subject">Subject</label>
+                  <input
+                    id="c-subject"
+                    type="text"
+                    placeholder="Project / Opportunity / Inquiry"
+                    value={f.subject}
+                    onChange={set("subject")}
+                  />
+                </div>
+              </div>
 
-          <form onSubmit={submit} noValidate>
+              <div className="field">
+                <label htmlFor="c-message">Message</label>
+                <textarea
+                  id="c-message"
+                  placeholder="Tell me about your project or opportunity..."
+                  rows="5"
+                  value={f.message}
+                  onChange={set("message")}
+                  required
+                />
+              </div>
 
-            <input
-              type="text"
-              placeholder="Full Name"
-              value={f.name}
-              onChange={set("name")}
-              aria-label="Full name"
-              required
-            />
-
-            <input
-              type="email"
-              placeholder="Email Address"
-              value={f.email}
-              onChange={set("email")}
-              aria-label="Email"
-              required
-            />
-
-            {/* PHONE FIELD - SUBJECT REMOVED */}
-            <input
-              type="tel"
-              placeholder="Phone Number"
-              value={f.phone}
-              onChange={set("phone")}
-              aria-label="Phone number"
-              required
-            />
-
-            <textarea
-              placeholder="Your Message"
-              rows="4"
-              value={f.message}
-              onChange={set("message")}
-              aria-label="Message"
-              required
-            />
-
-            <button
-              type="submit"
-              className="btn"
-              disabled={state.status === "loading"}
-            >
-              {state.status === "loading"
-                ? "Sending..."
-                : "Send Message"}
-            </button>
-
-            {state.msg && (
-              <p
-                className={state.status === "ok" ? "ok" : "err"}
-                role="status"
+              <button
+                type="submit"
+                className="btn btn-primary btn-block"
+                disabled={state.status === "loading"}
               >
-                {state.msg}
-              </p>
-            )}
+                <FiSend />
+                {state.status === "loading" ? "Sending Message..." : "Send Message"}
+              </button>
 
-          </form>
-
+              {state.msg && (
+                <p
+                  className={state.status === "ok" ? "form-feedback ok" : "form-feedback err"}
+                  role="status"
+                >
+                  {state.msg}
+                </p>
+              )}
+            </form>
+          </TiltCard3D>
         </Reveal>
-
       </div>
 
-
-      {/* GOOGLE MAP */}
-      <Reveal className="card map-card">
-
+      <Reveal className="glass-card map-card" delay={0.14}>
         <h4>
-          <FiMapPin /> Sultanpur, Uttar Pradesh
+          <FiMapPin /> {profile.location}
         </h4>
-
         <iframe
           title="Map of Sultanpur, Uttar Pradesh"
           className="map"
@@ -943,9 +1089,7 @@ export function Contact() {
           referrerPolicy="no-referrer-when-downgrade"
           src="https://www.google.com/maps?q=Sultanpur,+Uttar+Pradesh&output=embed"
         />
-
       </Reveal>
-
     </section>
   );
 }

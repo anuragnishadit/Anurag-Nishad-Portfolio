@@ -297,6 +297,7 @@ export default function Admin() {
                 <th>Name</th>
                 <th>Email</th>
                 <th>Phone</th>
+                <th>Subject</th>
                 <th>Message</th>
                 <th>Action</th>
               </tr>
@@ -307,7 +308,7 @@ export default function Admin() {
               {loading && messages.length === 0 ? (
                 <tr>
                   <td
-                    colSpan="6"
+                    colSpan="7"
                     className="admin-empty"
                   >
                     Loading messages...
@@ -325,6 +326,8 @@ export default function Admin() {
                     <td>{m.email}</td>
 
                     <td>{m.phone || "N/A"}</td>
+
+                    <td>{m.subject || "—"}</td>
 
                     <td className="message-cell">
                       {m.message}
@@ -346,7 +349,7 @@ export default function Admin() {
 
                 <tr>
                   <td
-                    colSpan="6"
+                    colSpan="7"
                     className="admin-empty"
                   >
                     No contact messages found.

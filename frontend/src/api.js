@@ -1,5 +1,5 @@
 // Small helper for talking to the backend. Token is kept in localStorage for admin pages.
-const BASE = import.meta.env.VITE_API_URL || "";
+const BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 export async function api(path, { method = "GET", body, token } = {}) {
   const res = await fetch(BASE + "/api" + path, {
     method,
