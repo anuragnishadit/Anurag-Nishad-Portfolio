@@ -8,7 +8,7 @@ const auth = require("../middleware/auth");
 // ========================================
 router.post("/", async (req, res) => {
   try {
-    const { name, email, phone, subject = "", message } = req.body || {};
+    const { name, email, phone, message } = req.body || {};
 
     // Required field validation
     if (
@@ -40,14 +40,11 @@ router.post("/", async (req, res) => {
       });
     }
 
-    const cleanSubject = typeof subject === "string" ? subject.trim().slice(0, 150) : "";
-
     // Save contact message in MongoDB
     const contact = await Contact.create({
       name: name.trim(),
       email: email.trim(),
       phone: phone.trim(),
-      subject: cleanSubject,
       message: message.trim()
     });
 
